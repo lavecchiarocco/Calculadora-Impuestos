@@ -1,9 +1,10 @@
-import pytest
 from decimal import Decimal
 
+import pytest
+
+from app.config.loader import reload_config
 from app.engine.calculadora import calcular_todos_regimenes
 from app.schemas.calculadora import DatosEntrada
-from app.config.loader import load_config, reload_config
 
 
 @pytest.fixture(autouse=True)
@@ -17,12 +18,12 @@ def reset_config():
 def crear_datos_base(**kwargs) -> DatosEntrada:
     """Crea datos de entrada base para tests"""
     defaults = {
-        "precio_producto_usd": Decimal("1000"),
-        "costo_envio_usd": Decimal("200"),
-        "seguro_usd": Decimal("0"),
+        "precio_producto_usd": Decimal(1000),
+        "costo_envio_usd": Decimal(200),
+        "seguro_usd": Decimal(0),
         "cantidad_productos": 1,
-        "impuestos_internos_pct": Decimal("0"),
-        "tipo_cambio_ars_usd": Decimal("1000"),
+        "impuestos_internos_pct": Decimal(0),
+        "tipo_cambio_ars_usd": Decimal(1000),
         "envio_incluye_impuestos_ddp": False,
         "requiere_organismo_externo": False,
         "algun_bulto_supera_50kg": False,
@@ -38,8 +39,8 @@ class TestCourierComercial:
     def test_courier_comercial_basico(self):
         """Producto USD 1.000 + envío USD 200 → CIF 1.200, derecho 240, tasa 36, IVA 309,96, total 585,96"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -47,7 +48,7 @@ class TestCourierComercial:
         conservador = courier.escenario_conservador
 
         # Verificar CIF
-        assert resultado.cif_usd == Decimal("1200")
+        assert resultado.cif_usd == Decimal(1200)
 
         # Verificar tributos
         tributos = {t.nombre: t for t in conservador.tributos}
@@ -80,9 +81,9 @@ class TestPequeñosEnvios:
     def test_pequenos_envios_fob_300_solo_iva(self):
         """FOB USD 300 (≤ 400): solo paga IVA 21% sobre valor total"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("300"),
-            costo_envio_usd=Decimal("50"),
-            seguro_usd=Decimal("0"),
+            precio_producto_usd=Decimal(300),
+            costo_envio_usd=Decimal(50),
+            seguro_usd=Decimal(0),
             envios_usados_este_anio=0,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -96,7 +97,7 @@ class TestPequeñosEnvios:
         assert "IVA" in tributos
         assert conservador.total_impuestos_usd == Decimal("73.50")
         assert tributos["Franquicia uso personal"].tipo == "informativo"
-        assert tributos["Franquicia uso personal"].base_usd == Decimal("300")
+        assert tributos["Franquicia uso personal"].base_usd == Decimal(300)
         assert tributos["Tasa de Presentación a Aduana"].monto_usd == Decimal("25.00")
 
         # No debe haber derecho ni tasa
@@ -116,7 +117,7 @@ class TestPequeñosEnvios:
     def test_sobre_400_paga_derecho_y_tasa_solo_por_el_excedente(self, ncm, derecho, tasa, total):
         """Decreto 1065/2024: los primeros USD 400 FOB no pagan derecho ni tasa"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("600"), costo_envio_usd=Decimal("100"), ncm=ncm
+            precio_producto_usd=Decimal(600), costo_envio_usd=Decimal(100), ncm=ncm
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -125,13 +126,13 @@ class TestPequeñosEnvios:
         conservador = pequenos.escenario_conservador
         tributo_derecho = next(t for t in conservador.tributos if "Derecho" in t.nombre)
         tributo_tasa = next(t for t in conservador.tributos if "estadística" in t.nombre)
-        assert tributo_derecho.base_usd == Decimal("200")
+        assert tributo_derecho.base_usd == Decimal(200)
         assert tributo_derecho.monto_usd == Decimal(derecho)
         assert tributo_tasa.monto_usd == Decimal(tasa)
         assert conservador.total_impuestos_usd == Decimal(total)
 
     def test_400_justos_paga_solo_iva(self):
-        datos = crear_datos_base(precio_producto_usd=Decimal("400"), costo_envio_usd=Decimal("0"))
+        datos = crear_datos_base(precio_producto_usd=Decimal(400), costo_envio_usd=Decimal(0))
         resultado = calcular_todos_regimenes(datos)
 
         pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
@@ -156,8 +157,8 @@ class TestPequeñosEnvios:
     def test_pequenos_envios_5_envios_no_elegible(self):
         """Con 5 envíos ya usados → no elegible en pequeños envíos"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("300"),
-            costo_envio_usd=Decimal("50"),
+            precio_producto_usd=Decimal(300),
+            costo_envio_usd=Decimal(50),
             envios_usados_este_anio=5,  # 5 o más = no elegible
         )
         resultado = calcular_todos_regimenes(datos)
@@ -173,8 +174,8 @@ class TestRegimenGeneral:
     def test_regimen_general_y_courier_cif_1025(self):
         """El régimen general usa el derecho NCM y DIS conserva su tarifa fija."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1025"),
-            costo_envio_usd=Decimal("0"),
+            precio_producto_usd=Decimal(1025),
+            costo_envio_usd=Decimal(0),
             ncm="9503.00.00",
         )
         resultado = calcular_todos_regimenes(datos)
@@ -191,10 +192,10 @@ class TestRegimenGeneral:
     def test_derecho_manual_cero_sigue_siendo_un_override_valido(self):
         """Un cero ingresado explícitamente no debe confundirse con un campo vacío."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1025"),
-            costo_envio_usd=Decimal("0"),
+            precio_producto_usd=Decimal(1025),
+            costo_envio_usd=Decimal(0),
             ncm="9503.00.00",
-            derecho_importacion_pct=Decimal("0"),
+            derecho_importacion_pct=Decimal(0),
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -205,8 +206,8 @@ class TestRegimenGeneral:
     def test_regimen_general_incluye_percepciones_con_flag_legacy_desactivado(self):
         """El campo legacy no excluye las percepciones estimadas."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
             incluir_percepciones=False,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -218,7 +219,6 @@ class TestRegimenGeneral:
         # Tasa 3% sobre CIF = 36
         # IVA 21% sobre (1200 + 420 + 36) = 1656 * 0.21 = 347.76
         # Additional estimate lines are always applied; cargo operativo is kept separate.
-        tributos = {t.nombre: t for t in conservador.tributos}
 
         derecho = next(t for t in conservador.tributos if "Derecho" in t.nombre)
         assert derecho.monto_usd == Decimal("420.00")
@@ -236,8 +236,8 @@ class TestRegimenGeneral:
     def test_regimen_general_incluye_percepciones_con_flag_legacy_activado(self):
         """Las percepciones se incluyen aunque un cliente legacy las solicite."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
             incluir_percepciones=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -251,8 +251,6 @@ class TestRegimenGeneral:
         # Percepción IIBB 2.5% * 1656 = 41.40
         # Total percepciones = 471.96
         # Total impuestos = 803.76 + 471.96 = 1275.72
-
-        tributos = {t.nombre: t for t in conservador.tributos}
 
         perc_iva = next(t for t in conservador.tributos if "Percepción IVA" in t.nombre)
         assert perc_iva.monto_usd == Decimal("331.20")
@@ -275,8 +273,8 @@ class TestRegimenGeneral:
     def test_regimen_general_con_ncm(self):
         """Régimen general con NCM que define derecho 0% (ej. laptops)"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
             ncm="8471.30.00",  # Laptops: derecho 0%, IVA 10.5%
         )
         resultado = calcular_todos_regimenes(datos)
@@ -290,11 +288,9 @@ class TestRegimenGeneral:
         # IVA 10.5% * (1200 + 0 + 36) = 1236 * 0.105 = 129.78
         # Total = 0 + 36 + 129.78 = 165.78
 
-        tributos = {t.nombre: t for t in conservador.tributos}
-
         derecho = next(t for t in conservador.tributos if "Derecho" in t.nombre)
         assert derecho.monto_usd == Decimal("0.00")
-        assert derecho.alicuota_pct == Decimal("0")
+        assert derecho.alicuota_pct == Decimal(0)
 
         iva = next(t for t in conservador.tributos if "IVA" in t.nombre)
         assert iva.alicuota_pct == Decimal("10.5")
@@ -309,8 +305,8 @@ class TestEscenariosConservadorMinimo:
     def test_escenarios_conservador_vs_minimo(self):
         """Verificar que conservador usa máximos y mínimo usa mínimos"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -333,8 +329,8 @@ class TestDDP:
     def test_ddp_advertencia(self):
         """Si DDP activo, debe mostrar advertencia global"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("1000"),
-            costo_envio_usd=Decimal("200"),
+            precio_producto_usd=Decimal(1000),
+            costo_envio_usd=Decimal(200),
             envio_incluye_impuestos_ddp=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -349,7 +345,7 @@ class TestAdvertenciasElegibilidad:
     def test_algun_bulto_supera_50kg_pequenos_envios(self):
         """Algún bulto supera 50 kg → no elegible en pequeños envíos"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("500"),
+            precio_producto_usd=Decimal(500),
             algun_bulto_supera_50kg=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -361,7 +357,7 @@ class TestAdvertenciasElegibilidad:
     def test_algun_bulto_supera_50kg_courier_comercial(self):
         """Algún bulto supera 50 kg → no elegible en courier comercial"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("500"),
+            precio_producto_usd=Decimal(500),
             algun_bulto_supera_50kg=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -373,7 +369,7 @@ class TestAdvertenciasElegibilidad:
     def test_mas_de_3_unidades_misma_especie(self):
         """Más de 3 productos de la misma especie → no elegible en pequeños envíos"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("300"),
+            precio_producto_usd=Decimal(300),
             cantidad_productos=5,
             max_unidades_misma_especie=5,
         )
@@ -386,7 +382,7 @@ class TestAdvertenciasElegibilidad:
     def test_cuatro_productos_con_unidad_por_especie_son_elegibles(self):
         """La cantidad total puede superar 3 si ninguna especie supera 3 unidades."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("300"),
+            precio_producto_usd=Decimal(300),
             cantidad_productos=4,
             max_unidades_misma_especie=1,
         )
@@ -399,7 +395,7 @@ class TestAdvertenciasElegibilidad:
     def test_organismo_externo_pequenos_envios(self):
         """Requiere organismo externo → no elegible en pequeños envíos"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("500"),
+            precio_producto_usd=Decimal(500),
             requiere_organismo_externo=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -411,7 +407,7 @@ class TestAdvertenciasElegibilidad:
     def test_organismo_externo_courier_comercial(self):
         """Requiere organismo externo → no elegible en courier comercial"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("500"),
+            precio_producto_usd=Decimal(500),
             requiere_organismo_externo=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -439,7 +435,7 @@ class TestImpuestosInternos:
         datos = crear_datos_base(
             precio_producto_usd=Decimal(precio),
             costo_envio_usd=Decimal(envio),
-            impuestos_internos_pct=Decimal("10"),
+            impuestos_internos_pct=Decimal(10),
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -488,7 +484,7 @@ class TestPequenosEnviosSegunUso:
     )
     def test_reventa_no_es_elegible(self, uso, bloqueado, mas_barato):
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("300"), costo_envio_usd=Decimal("50"), **uso
+            precio_producto_usd=Decimal(300), costo_envio_usd=Decimal(50), **uso
         )
         resultado = calcular_todos_regimenes(datos)
 
@@ -504,9 +500,9 @@ class TestPedidoReal:
     def test_courier_personal_noviembre_2026(self):
         """FOB 335 + envío 210: se pagaron ARS 220.000. Dólar aproximado: no se conoce el día del pago."""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("335"),
-            costo_envio_usd=Decimal("210"),
-            tipo_cambio_ars_usd=Decimal("1550"),
+            precio_producto_usd=Decimal(335),
+            costo_envio_usd=Decimal(210),
+            tipo_cambio_ars_usd=Decimal(1550),
             es_uso_personal=True,
         )
         resultado = calcular_todos_regimenes(datos)
@@ -514,7 +510,7 @@ class TestPedidoReal:
         pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
         escenario = pequenos.escenario_conservador
         estimado = escenario.total_impuestos_ars + escenario.total_cargos_ars
-        assert abs(estimado - Decimal("220000")) / Decimal("220000") < Decimal("0.05")
+        assert abs(estimado - Decimal(220000)) / Decimal(220000) < Decimal("0.05")
 
 
 class TestTopeCourierComercial:

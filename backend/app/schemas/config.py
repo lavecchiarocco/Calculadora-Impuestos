@@ -1,5 +1,4 @@
-from pydantic import BaseModel, Field
-from decimal import Decimal
+from pydantic import BaseModel
 
 
 class AliquotaConfig(BaseModel):

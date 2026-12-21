@@ -1,11 +1,17 @@
 from .calculadora import (
+    CalculoResponse,
     DatosEntrada,
-    TributoDetalle, EscenarioResultado, ElegibilidadResultado,
-    RegimenResultado, CalculoResponse
+    ElegibilidadResultado,
+    EscenarioResultado,
+    RegimenResultado,
+    TributoDetalle,
 )
 
 __all__ = [
+    "CalculoResponse",
     "DatosEntrada",
-    "TributoDetalle", "EscenarioResultado", "ElegibilidadResultado",
-    "RegimenResultado", "CalculoResponse"
+    "ElegibilidadResultado",
+    "EscenarioResultado",
+    "RegimenResultado",
+    "TributoDetalle"
 ]

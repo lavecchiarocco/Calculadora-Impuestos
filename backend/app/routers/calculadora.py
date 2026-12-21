@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
+
 from app.engine.calculadora import calcular_todos_regimenes
-from app.schemas.calculadora import DatosEntrada, CalculoResponse
+from app.schemas.calculadora import CalculoResponse, DatosEntrada
 
 router = APIRouter(prefix="/api", tags=["calculadora"])
 
@@ -43,5 +44,5 @@ async def calcular_impuestos(datos: DatosEntrada) -> CalculoResponse:
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error en el cálculo: {str(e)}"
+            detail=f"Error en el cálculo: {e!s}"
         )
