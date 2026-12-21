@@ -1,9 +1,9 @@
+
 from fastapi import APIRouter
-from app.config.loader import get_config, AppConfig as LoaderAppConfig
-from app.schemas.config import (
-    AppConfigResponse, NCMSearchResult
-)
-from typing import Optional
+
+from app.config.loader import AppConfig as LoaderAppConfig
+from app.config.loader import get_config
+from app.schemas.config import AppConfigResponse, NCMSearchResult
 
 router = APIRouter(prefix="/api", tags=["configuracion"])
 
@@ -38,7 +38,7 @@ async def obtener_config() -> AppConfigResponse:
     summary="Buscar NCM en tabla local",
     description="Busca NCM por código o descripción (parcial, insensible a mayúsculas)."
 )
-async def buscar_ncm(q: Optional[str] = None) -> list[NCMSearchResult]:
+async def buscar_ncm(q: str | None = None) -> list[NCMSearchResult]:
     config = get_config()
     resultados = config.ncm_ejemplos
     

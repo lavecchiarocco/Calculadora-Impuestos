@@ -1,10 +1,10 @@
+import json
+import time
+from pathlib import Path
+
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-import httpx
-import time
-import json
-import os
-from pathlib import Path
 
 router = APIRouter(prefix="/api", tags=["tipo-cambio"])
 
@@ -87,7 +87,7 @@ async def obtener_tipo_cambio():
             )
         raise HTTPException(
             status_code=503,
-            detail=f"No se pudo obtener el tipo de cambio: {str(e)}",
+            detail=f"No se pudo obtener el tipo de cambio: {e!s}",
         )
 
 
@@ -105,5 +105,5 @@ async def forzar_actualizacion_tipo_cambio():
     except Exception as e:
         raise HTTPException(
             status_code=503,
-            detail=f"No se pudo actualizar el tipo de cambio: {str(e)}",
+            detail=f"No se pudo actualizar el tipo de cambio: {e!s}",
         )

@@ -1,14 +1,18 @@
 from __future__ import annotations
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Literal, Optional
+
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
-from app.config.loader import get_config, AliquotaConfig
+from app.config.loader import get_config
 from app.schemas.calculadora import (
+    CalculoResponse,
     DatosEntrada,
-    TributoDetalle, EscenarioResultado, ElegibilidadResultado, RegimenResultado, CalculoResponse
+    ElegibilidadResultado,
+    EscenarioResultado,
+    RegimenResultado,
+    TributoDetalle,
 )
-
 
 # --- Utilidades Decimal ---
 
@@ -23,7 +27,7 @@ def calcular_porcentaje(base: Decimal, porcentaje: Decimal) -> Decimal:
     return redondear(base * porcentaje)
 
 
-def a_decimal(valor: float | int | str | Decimal) -> Decimal:
+def a_decimal(valor: float | str | Decimal) -> Decimal:
     """Convierte a Decimal de forma segura"""
     if isinstance(valor, Decimal):
         return valor
@@ -59,31 +63,31 @@ def get_aliquota(nombre: str, usar_maximo: bool = True) -> tuple[Decimal, Decima
         )
 
 
-def get_derecho_importacion(ncm: Optional[str], derecho_manual: Optional[Decimal], usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
+def get_derecho_importacion(ncm: str | None, derecho_manual: Decimal | None, usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
     """Obtiene el derecho de importación: si hay NCM en tabla, usa ese; si hay manual, usa ese; sino usa config"""
     config = get_config()
 
     # Si el usuario pasó un % manual, usarlo
     if derecho_manual is not None:
-        return (a_decimal(derecho_manual) / Decimal("100"), Decimal("0"), Decimal("0"), False, "Derecho de importación (manual)")
+        return (a_decimal(derecho_manual) / Decimal(100), Decimal(0), Decimal(0), False, "Derecho de importación (manual)")
 
     # Buscar en NCM ejemplos
     if ncm:
         for ej in config.ncm_ejemplos:
             if ej.ncm == ncm:
-                return (a_decimal(ej.derecho_importacion), Decimal("0"), Decimal("0"), False, f"Derecho de importación (NCM {ncm})")
+                return (a_decimal(ej.derecho_importacion), Decimal(0), Decimal(0), False, f"Derecho de importación (NCM {ncm})")
 
     # Usar config por defecto
     return get_aliquota("derecho_importacion", usar_maximo)
 
 
-def get_iva(ncm: Optional[str] = None, usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
+def get_iva(ncm: str | None = None, usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
     """Obtiene IVA: si hay NCM con IVA definido, usa ese; sino usa config"""
     config = get_config()
     if ncm:
         for ej in config.ncm_ejemplos:
             if ej.ncm == ncm and ej.iva > 0:
-                return (a_decimal(ej.iva), Decimal("0"), Decimal("0"), False, f"IVA (NCM {ncm})")
+                return (a_decimal(ej.iva), Decimal(0), Decimal(0), False, f"IVA (NCM {ncm})")
     return get_aliquota("iva", usar_maximo)
 
 
@@ -109,11 +113,11 @@ class TributoCalculado:
     monto_usd: Decimal
     monto_ars: Decimal
     es_estimado_maximo: bool
-    rango_min_pct: Optional[Decimal]
-    rango_max_pct: Optional[Decimal]
+    rango_min_pct: Decimal | None
+    rango_max_pct: Decimal | None
     a_confirmar: bool
     tipo: Literal["impuesto", "cargo", "informativo"] = "impuesto"
-    descripcion: Optional[str] = None
+    descripcion: str | None = None
 
 
 def crear_tributo(
@@ -122,11 +126,11 @@ def crear_tributo(
     alicuota: Decimal,
     tipo_cambio: Decimal,
     es_estimado_maximo: bool = False,
-    rango_min_pct: Optional[Decimal] = None,
-    rango_max_pct: Optional[Decimal] = None,
+    rango_min_pct: Decimal | None = None,
+    rango_max_pct: Decimal | None = None,
     a_confirmar: bool = False,
     tipo: Literal["impuesto", "cargo", "informativo"] = "impuesto",
-    descripcion: Optional[str] = None,
+    descripcion: str | None = None,
 ) -> TributoCalculado:
     monto_usd = calcular_porcentaje(base_usd, alicuota)
     monto_ars = redondear(monto_usd * tipo_cambio)
@@ -171,7 +175,7 @@ def crear_cargo_fijo(
     return TributoCalculado(
         nombre=nombre,
         base_usd=monto_redondeado,
-        alicuota=Decimal("0"),
+        alicuota=Decimal(0),
         monto_usd=monto_redondeado,
         monto_ars=redondear(monto_redondeado * tipo_cambio),
         es_estimado_maximo=False,
@@ -188,12 +192,12 @@ def serializar_tributos(tributos: list[TributoCalculado]) -> list[TributoDetalle
         TributoDetalle(
             nombre=tributo.nombre,
             base_usd=tributo.base_usd,
-            alicuota_pct=redondear(tributo.alicuota * Decimal("100")),
+            alicuota_pct=redondear(tributo.alicuota * Decimal(100)),
             monto_usd=tributo.monto_usd,
             monto_ars=tributo.monto_ars,
             es_estimado_maximo=tributo.es_estimado_maximo,
-            rango_min_pct=redondear(tributo.rango_min_pct * Decimal("100")) if tributo.rango_min_pct is not None else None,
-            rango_max_pct=redondear(tributo.rango_max_pct * Decimal("100")) if tributo.rango_max_pct is not None else None,
+            rango_min_pct=redondear(tributo.rango_min_pct * Decimal(100)) if tributo.rango_min_pct is not None else None,
+            rango_max_pct=redondear(tributo.rango_max_pct * Decimal(100)) if tributo.rango_max_pct is not None else None,
             a_confirmar=tributo.a_confirmar,
             tipo=tributo.tipo,
             descripcion=tributo.descripcion,
@@ -252,7 +256,7 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
         tributos.append(crear_tributo(
             "Franquicia uso personal",
             min(fob_usd, franquicia_usd),
-            Decimal("0"),
+            Decimal(0),
             tipo_cambio,
             a_confirmar=True,
             tipo="informativo",
@@ -293,7 +297,7 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
 
         # Impuestos internos si corresponde
         if datos.impuestos_internos_pct > 0:
-            al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal("100")
+            al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal(100)
             tributos.append(crear_tributo(
                 "Impuestos internos", base_iva, al_ii, tipo_cambio,
                 es_estimado_maximo=False, a_confirmar=False
@@ -311,7 +315,7 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
     total_ars = sum(t.monto_ars for t in tributos if t.tipo == "impuesto")
     total_cargos_usd = sum(t.monto_usd for t in tributos if t.tipo == "cargo")
     total_cargos_ars = sum(t.monto_ars for t in tributos if t.tipo == "cargo")
-    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal("100")) if cif_usd > 0 else Decimal("0")
+    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal(100)) if cif_usd > 0 else Decimal(0)
     costo_total_usd = cif_usd + total_usd + total_cargos_usd
     costo_total_ars = redondear(costo_total_usd * tipo_cambio)
     costo_por_unidad_usd = redondear(costo_total_usd / datos.cantidad_productos) if datos.cantidad_productos > 0 else None
@@ -410,13 +414,13 @@ def calcular_courier_comercial(datos: DatosEntrada, usar_maximo: bool = True) ->
 
     # Impuestos internos
     if datos.impuestos_internos_pct > 0:
-        al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal("100")
+        al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal(100)
         tributos.append(crear_tributo(
             "Impuestos internos", base_iva, al_ii, tipo_cambio, a_confirmar=False
         ))
 
     # Percepciones estimadas incluidas según el escenario.
-    al_perc_iva, min_pi, max_pi, a_conf_pi, _ = get_percepcion_iva(usar_maximo)
+    al_perc_iva, min_pi, max_pi, _, _ = get_percepcion_iva(usar_maximo)
     tributos.append(crear_tributo(
         "Percepción IVA Adicional",
         base_iva,
@@ -441,7 +445,7 @@ def calcular_courier_comercial(datos: DatosEntrada, usar_maximo: bool = True) ->
     total_ars = sum(t.monto_ars for t in tributos if t.tipo == "impuesto")
     total_cargos_usd = sum(t.monto_usd for t in tributos if t.tipo == "cargo")
     total_cargos_ars = sum(t.monto_ars for t in tributos if t.tipo == "cargo")
-    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal("100")) if cif_usd > 0 else Decimal("0")
+    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal(100)) if cif_usd > 0 else Decimal(0)
     costo_total_usd = cif_usd + total_usd + total_cargos_usd
     costo_total_ars = redondear(costo_total_usd * tipo_cambio)
     costo_por_unidad_usd = redondear(costo_total_usd / datos.cantidad_productos) if datos.cantidad_productos > 0 else None
@@ -526,12 +530,12 @@ def calcular_regimen_general(datos: DatosEntrada, usar_maximo: bool = True) -> R
 
     # Impuestos internos
     if datos.impuestos_internos_pct > 0:
-        al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal("100")
+        al_ii = a_decimal(datos.impuestos_internos_pct) / Decimal(100)
         tributos.append(crear_tributo(
             "Impuestos internos", base_iva, al_ii, tipo_cambio, a_confirmar=False
         ))
 
-    al_perc_iva, min_pi, max_pi, a_conf_pi, _ = get_percepcion_iva(usar_maximo)
+    al_perc_iva, min_pi, max_pi, _, _ = get_percepcion_iva(usar_maximo)
     tributos.append(crear_tributo(
         "Percepción IVA Adicional",
         base_iva,
@@ -572,7 +576,7 @@ def calcular_regimen_general(datos: DatosEntrada, usar_maximo: bool = True) -> R
     total_ars = sum(t.monto_ars for t in tributos if t.tipo == "impuesto")
     total_cargos_usd = sum(t.monto_usd for t in tributos if t.tipo == "cargo")
     total_cargos_ars = sum(t.monto_ars for t in tributos if t.tipo == "cargo")
-    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal("100")) if cif_usd > 0 else Decimal("0")
+    pct_sobre_cif = redondear((total_usd / cif_usd) * Decimal(100)) if cif_usd > 0 else Decimal(0)
     costo_total_usd = cif_usd + total_usd + total_cargos_usd
     costo_total_ars = redondear(costo_total_usd * tipo_cambio)
     costo_por_unidad_usd = redondear(costo_total_usd / datos.cantidad_productos) if datos.cantidad_productos > 0 else None
