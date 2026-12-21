@@ -105,6 +105,7 @@ export function generarPDF(opciones: PDFGenerationOptions): jsPDF {
     ['Impuestos internos %', `${datos.impuestos_internos_pct}%`],
     ['Tipo de cambio (ARS/USD)', formatearNumero(datos.tipo_cambio_ars_usd)],
     ['Envíos usados este año', formatearNumero(datos.envios_usados_este_anio)],
+    ['Destino de la compra', datos.es_uso_personal ? 'Uso personal' : 'Reventa o negocio'],
     ['Envío incluye impuestos (DDP)', datos.envio_incluye_impuestos_ddp ? 'Sí' : 'No'],
     ['Requiere organismo externo', datos.requiere_organismo_externo ? 'Sí' : 'No'],
     ['Algún bulto > 50 kg', datos.algun_bulto_supera_50kg ? 'Sí' : 'No'],

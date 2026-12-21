@@ -21,6 +21,7 @@ function prepararDatosParaAPI(datos: FormData): DatosEntrada {
     max_unidades_misma_especie: datos.max_unidades_misma_especie ?? 1,
     impuestos_internos_pct: datos.impuestos_internos_pct ?? 0,
     tipo_cambio_ars_usd: datos.tipo_cambio_ars_usd ?? 0,
+    es_uso_personal: datos.es_uso_personal,
     envio_incluye_impuestos_ddp: datos.envio_incluye_impuestos_ddp ?? false,
     requiere_organismo_externo: datos.requiere_organismo_externo ?? false,
     algun_bulto_supera_50kg: datos.algun_bulto_supera_50kg ?? false,

@@ -425,6 +425,32 @@ class TestImpuestosInternos:
         assert tributos["Impuestos internos"].monto_usd == Decimal(esperado)
 
 
+class TestGananciasSegunUso:
+    """RG 4579/2019: 6% general, 11% si es para uso o consumo particular"""
+
+    @pytest.mark.parametrize(
+        ("regimen_id", "es_uso_personal", "alicuota", "monto"),
+        [
+            # Base courier: CIF + derecho + tasa = 1476
+            ("courier_comercial", False, "6", "88.56"),
+            ("courier_comercial", True, "11", "162.36"),
+            # Base general: CIF + derecho + tasa = 1656
+            ("regimen_general", False, "6", "99.36"),
+            ("regimen_general", True, "11", "182.16"),
+        ],
+    )
+    def test_alicuota_de_ganancias(self, regimen_id, es_uso_personal, alicuota, monto):
+        datos = crear_datos_base(es_uso_personal=es_uso_personal)
+        resultado = calcular_todos_regimenes(datos)
+
+        regimen = next(r for r in resultado.regímenes if r.regimen_id == regimen_id)
+        tributos = {t.nombre: t for t in regimen.escenario_conservador.tributos}
+        ganancias = tributos["Anticipo de Ganancias"]
+        assert ganancias.alicuota_pct == Decimal(alicuota)
+        assert ganancias.monto_usd == Decimal(monto)
+        assert f"{alicuota}%" in ganancias.descripcion
+
+
 class TestTopeCourierComercial:
     """El tope de courier comercial es FOB USD 3.000, inclusive"""
 

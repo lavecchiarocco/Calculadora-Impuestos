@@ -58,6 +58,10 @@ export function ResumenContenido({ resumen, datosEntrada }: ResumenContenidoProp
             <dd>{datosEntrada.ncm || 'Máximo general (35%)'}</dd>
           </div>
           <div className="detail-item">
+            <dt>Destino</dt>
+            <dd>{datosEntrada.es_uso_personal ? 'Uso personal' : 'Reventa o negocio'}</dd>
+          </div>
+          <div className="detail-item">
             <dt>DDP</dt>
             <dd>{datosEntrada.envio_incluye_impuestos_ddp ? 'Sí' : 'No'}</dd>
           </div>

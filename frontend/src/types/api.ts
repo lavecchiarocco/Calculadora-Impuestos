@@ -6,6 +6,7 @@ export interface DatosEntrada {
   max_unidades_misma_especie: number;
   impuestos_internos_pct: number;
   tipo_cambio_ars_usd: number;
+  es_uso_personal: boolean;
   envio_incluye_impuestos_ddp: boolean;
   requiere_organismo_externo: boolean;
   incluir_percepciones?: boolean;

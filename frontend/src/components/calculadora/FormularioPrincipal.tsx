@@ -12,6 +12,11 @@ interface FormularioPrincipalProps {
   calculando: boolean;
 }
 
+const OPCIONES_DESTINO = [
+  { valor: false, label: 'Para revender o para un negocio' },
+  { valor: true, label: 'Para uso personal' },
+];
+
 const OPCIONES_TOGGLE = [
   {
     key: 'envio_incluye_impuestos_ddp' as const,
@@ -159,6 +164,32 @@ export function FormularioPrincipal({
               }}
             />
           </div>
+        </fieldset>
+
+        <fieldset className="field-group">
+          <legend className="fieldset-legend">¿Para qué importás?</legend>
+          <Controller
+            control={control}
+            name="es_uso_personal"
+            render={({ field }) => (
+              <div className="grid grid-2">
+                {OPCIONES_DESTINO.map(({ valor, label }) => (
+                  <label key={label} className="checkbox-label">
+                    <input
+                      type="radio"
+                      name={field.name}
+                      checked={(field.value ?? false) === valor}
+                      onChange={() => field.onChange(valor)}
+                      disabled={disabled}
+                      className="checkbox-input"
+                    />
+                    <span className="checkbox-text">{label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          />
+          <p className="field-hint">Cambia el anticipo de Ganancias: 6% para reventa o negocio, 11% para uso personal.</p>
         </fieldset>
 
         <fieldset className="field-group">
@@ -408,6 +439,7 @@ export function FormularioPrincipal({
 }
 
 const VALORES_DEFECTO = {
+  es_uso_personal: false,
   precio_producto_usd: 0,
   costo_envio_usd: 0,
   seguro_usd: 0,
@@ -425,6 +457,7 @@ const VALORES_DEFECTO = {
 };
 
 const EJEMPLO = {
+  es_uso_personal: false,
   precio_producto_usd: 2500,
   costo_envio_usd: 350,
   seguro_usd: 50,

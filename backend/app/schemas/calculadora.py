@@ -26,6 +26,9 @@ class DatosEntrada(BaseModel):
     )
 
     # Flags
+    es_uso_personal: bool = Field(
+        default=False, description="La compra es para uso o consumo particular (Ganancias 11% en vez de 6%)"
+    )
     envio_incluye_impuestos_ddp: bool = Field(default=False, description="El envío ya incluye impuestos (DDP)")
     requiere_organismo_externo: bool = Field(
         default=False, description="Producto requiere intervención ANMAT, INTI, ENACOM, SENASA"

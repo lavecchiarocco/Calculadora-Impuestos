@@ -95,10 +95,6 @@ def get_percepcion_iva(usar_maximo: bool = True) -> tuple[Decimal, Decimal, Deci
     return get_aliquota("percepcion_iva", usar_maximo)
 
 
-def get_percepcion_ganancias(usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
-    return get_aliquota("percepcion_ganancias", usar_maximo)
-
-
 def get_percepcion_iibb(usar_maximo: bool = True) -> tuple[Decimal, Decimal, Decimal, bool, str]:
     return get_aliquota("percepcion_iibb", usar_maximo)
 
@@ -146,6 +142,21 @@ def crear_tributo(
         a_confirmar=a_confirmar,
         tipo=tipo,
         descripcion=descripcion,
+    )
+
+
+def crear_anticipo_ganancias(base_usd: Decimal, datos: DatosEntrada) -> TributoCalculado:
+    """RG 4579/2019: alícuota general (mínimo), o la mayor (máximo) si es para uso o consumo particular."""
+    config = get_config().aliquotas["percepcion_ganancias"]
+    alicuota = a_decimal(config.maximo if datos.es_uso_personal else config.minimo)
+    destino = "uso personal" if datos.es_uso_personal else "reventa o actividad comercial"
+    return crear_tributo(
+        "Anticipo de Ganancias",
+        base_usd,
+        alicuota,
+        datos.tipo_cambio_ars_usd,
+        a_confirmar=True,
+        descripcion=f"Alícuota del {alicuota:.0%} por ser para {destino}; confirmar según situación fiscal.",
     )
 
 
@@ -391,14 +402,7 @@ def calcular_courier_comercial(datos: DatosEntrada, usar_maximo: bool = True) ->
         a_confirmar=True,
         descripcion="Percepción estimada sobre CIF + derecho + tasa.",
     ))
-    tributos.append(crear_tributo(
-        "Anticipo de Ganancias",
-        base_iva,
-        Decimal("0.06"),
-        tipo_cambio,
-        a_confirmar=True,
-        descripcion="Alícuota estimada del 6%; confirmar según situación fiscal.",
-    ))
+    tributos.append(crear_anticipo_ganancias(base_iva, datos))
 
     tributos.append(crear_cargo_fijo(
         "Honorarios de Courier (Handling/Desconsolidación)",
@@ -513,14 +517,7 @@ def calcular_regimen_general(datos: DatosEntrada, usar_maximo: bool = True) -> R
         a_confirmar=True,
         descripcion="Percepción estimada sobre CIF + derecho + tasa.",
     ))
-    tributos.append(crear_tributo(
-        "Anticipo de Ganancias",
-        base_iva,
-        Decimal("0.06"),
-        tipo_cambio,
-        a_confirmar=True,
-        descripcion="Alícuota estimada del 6%; confirmar según situación fiscal.",
-    ))
+    tributos.append(crear_anticipo_ganancias(base_iva, datos))
     tributos.append(crear_tributo(
         "Percepción Ingresos Brutos - IIBB",
         base_iva,

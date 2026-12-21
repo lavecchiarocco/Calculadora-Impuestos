@@ -30,6 +30,7 @@ async def calcular_impuestos(datos: DatosEntrada) -> CalculoResponse:
     - **cantidad_productos**: Cantidad de productos (default 1)
     - **impuestos_internos_pct**: % impuestos internos
     - **tipo_cambio_ars_usd**: Tipo de cambio ARS/USD
+    - **es_uso_personal**: Si es para uso o consumo particular (Ganancias 11%); si no, 6%
     - **envio_incluye_impuestos_ddp**: Si el envío ya incluye impuestos (DDP)
     - **requiere_organismo_externo**: ANMAT, INTI, ENACOM, SENASA
     - **incluir_percepciones**: Campo legacy aceptado por compatibilidad; las percepciones estimadas se incluyen en los regímenes correspondientes
