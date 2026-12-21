@@ -49,7 +49,7 @@ aliquotas:
     a_confirmar: true
   percepcion_ganancias:
     minimo: 0.06
-    maximo: 0.11
+    maximo: 0.06
     valor_aplicado: 0.11
     etiqueta: Percepción Ganancias
     a_confirmar: true
