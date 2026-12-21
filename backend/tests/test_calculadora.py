@@ -451,6 +451,30 @@ class TestGananciasSegunUso:
         assert f"{alicuota}%" in ganancias.descripcion
 
 
+class TestPequenosEnviosSegunUso:
+    """Pequeños envíos es solo para uso personal"""
+
+    @pytest.mark.parametrize(
+        ("uso", "bloqueado", "mas_barato"),
+        [
+            ({"es_uso_personal": False}, True, "courier_comercial"),
+            ({"es_uso_personal": True}, False, "pequenos_envios"),
+            # Clientes de la API que no informan el uso: no se bloquea
+            ({}, False, "pequenos_envios"),
+        ],
+    )
+    def test_reventa_no_es_elegible(self, uso, bloqueado, mas_barato):
+        datos = crear_datos_base(
+            precio_producto_usd=Decimal("300"), costo_envio_usd=Decimal("50"), **uso
+        )
+        resultado = calcular_todos_regimenes(datos)
+
+        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
+        assert (pequenos.elegibilidad.elegible is False) == bloqueado
+        assert any("uso personal" in m for m in pequenos.elegibilidad.motivos) == bloqueado
+        assert resultado.regimen_mas_barato_elegible == mas_barato
+
+
 class TestTopeCourierComercial:
     """El tope de courier comercial es FOB USD 3.000, inclusive"""
 

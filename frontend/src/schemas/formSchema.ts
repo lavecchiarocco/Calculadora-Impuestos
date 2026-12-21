@@ -7,7 +7,7 @@ export const formSchema = z.object({
   seguro_usd: z.number().min(0, 'El seguro no puede ser negativo').default(0),
   cantidad_productos: z.number().int().min(1, 'La cantidad debe ser al menos 1').default(0),
   max_unidades_misma_especie: z.number().int().min(1, 'Debe ser al menos 1').default(1),
-  es_uso_personal: z.boolean().default(false),
+  es_uso_personal: z.boolean().nullable().default(null).refine((v) => v !== null, 'Elegí para qué importás'),
 
   // Opciones avanzadas - opcionales (null si no se informan)
   algun_bulto_supera_50kg: z.boolean().optional(),

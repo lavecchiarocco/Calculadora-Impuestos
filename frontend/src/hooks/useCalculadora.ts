@@ -34,7 +34,7 @@ interface UseCalculadoraReturn extends CalculadoraState {
 }
 
 const VALORES_DEFECTO = {
-  es_uso_personal: false,
+  es_uso_personal: null,
   precio_producto_usd: 0,
   costo_envio_usd: 0,
   seguro_usd: 0,
@@ -52,6 +52,7 @@ const VALORES_DEFECTO = {
 
 const EJEMPLO = {
   ...VALORES_DEFECTO,
+  es_uso_personal: false,
   precio_producto_usd: 2500,
   costo_envio_usd: 350,
   seguro_usd: 50,

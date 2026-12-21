@@ -178,8 +178,8 @@ export function FormularioPrincipal({
                     <input
                       type="radio"
                       name={field.name}
-                      checked={(field.value ?? false) === valor}
-                      onChange={() => field.onChange(valor)}
+                      checked={field.value === valor}
+                      onChange={() => setValue('es_uso_personal', valor, { shouldValidate: true })}
                       disabled={disabled}
                       className="checkbox-input"
                     />
@@ -189,7 +189,10 @@ export function FormularioPrincipal({
               </div>
             )}
           />
-          <p className="field-hint">Cambia el anticipo de Ganancias: 6% para reventa o negocio, 11% para uso personal.</p>
+          <p className="field-hint">Cambia el anticipo de Ganancias (6% para reventa o negocio, 11% para uso personal). Pequeños envíos es solo para uso personal.</p>
+          {errors.es_uso_personal && (
+            <p className="field-error" role="alert">{errors.es_uso_personal.message}</p>
+          )}
         </fieldset>
 
         <fieldset className="field-group">
@@ -439,7 +442,7 @@ export function FormularioPrincipal({
 }
 
 const VALORES_DEFECTO = {
-  es_uso_personal: false,
+  es_uso_personal: null,
   precio_producto_usd: 0,
   costo_envio_usd: 0,
   seguro_usd: 0,

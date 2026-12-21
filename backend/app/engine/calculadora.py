@@ -240,6 +240,10 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
     if datos.requiere_organismo_externo:
         motivos_no_elegible.append("El producto requiere intervención de organismo externo (ANMAT, INTI, ENACOM, SENASA)")
 
+    # None = el cliente no informó el uso: no se bloquea
+    if datos.es_uso_personal is False:
+        motivos_no_elegible.append("Este régimen es solo para uso personal, no para reventa o negocio")
+
     # Solo calcular tributos si el régimen es elegible (FOB ≤ 400 y envíos < 5)
     tributos = []
     elegible = len(motivos_no_elegible) == 0
