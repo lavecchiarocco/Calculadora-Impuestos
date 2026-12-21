@@ -11,7 +11,7 @@ app = FastAPI(
     2. **Simplificado - Courier comercial** (DIS)
     3. **Régimen General** (Importación definitiva)
     
-    Todas las alícuotas, topes y reglas son configurables vía `/api/config` sin tocar código.
+    Todas las alícuotas, topes y reglas se consultan en `/api/config`.
     """,
     version="1.0.0",
     contact={
@@ -49,7 +49,6 @@ async def root():
         "endpoints": {
             "calcular": "POST /api/calcular",
             "config_get": "GET /api/config",
-            "config_put": "PUT /api/config",
             "ncm_search": "GET /api/ncm?q=",
             "tipo_cambio": "GET /api/tipo-cambio",
             "tipo_cambio_refresh": "POST /api/tipo-cambio/forzar-actualizacion"

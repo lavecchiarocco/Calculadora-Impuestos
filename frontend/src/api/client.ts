@@ -3,7 +3,6 @@ import type {
   DatosEntrada,
   CalculoResponse,
   AppConfigResponse,
-  ConfigUpdateRequest,
   NCMSearchResult,
   TipoCambioResponse,
 } from "../types/api";
@@ -26,11 +25,6 @@ export async function calcularImpuestos(datos: DatosEntrada): Promise<CalculoRes
 
 export async function obtenerConfig(): Promise<AppConfigResponse> {
   const response = await api.get<AppConfigResponse>("/api/config");
-  return response.data;
-}
-
-export async function actualizarConfig(updates: ConfigUpdateRequest): Promise<AppConfigResponse> {
-  const response = await api.put<AppConfigResponse>("/api/config", updates);
   return response.data;
 }
 

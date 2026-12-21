@@ -171,15 +171,6 @@ export interface AppConfigResponse {
   redondeo: RedondeoConfig;
 }
 
-export interface ConfigUpdateRequest {
-  tipo_cambio?: TipoCambioConfig | null;
-  topes?: TopesConfig | null;
-  aliquotas?: Record<string, AliquotaConfig> | null;
-  regimenes?: RegimenesConfig | null;
-  ncm_ejemplos?: NCMEjemplo[] | null;
-  redondeo?: RedondeoConfig | null;
-}
-
 export interface NCMSearchResult {
   ncm: string;
   descripcion: string;

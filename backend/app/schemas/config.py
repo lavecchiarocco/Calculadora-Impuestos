@@ -1,4 +1,3 @@
-from typing import Optional
 from pydantic import BaseModel, Field
 from decimal import Decimal
 
@@ -105,15 +104,6 @@ class AppConfigResponse(BaseModel):
     regimenes: RegimenesConfig
     ncm_ejemplos: list[NCMEjemplo]
     redondeo: RedondeoConfig
-
-
-class ConfigUpdateRequest(BaseModel):
-    tipo_cambio: Optional[TipoCambioConfig] = None
-    topes: Optional[TopesConfig] = None
-    aliquotas: Optional[dict[str, AliquotaConfig]] = None
-    regimenes: Optional[RegimenesConfig] = None
-    ncm_ejemplos: Optional[list[NCMEjemplo]] = None
-    redondeo: Optional[RedondeoConfig] = None
 
 
 class NCMSearchResult(BaseModel):

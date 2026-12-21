@@ -398,5 +398,44 @@ class TestAdvertenciasElegibilidad:
         assert any("organismo externo" in m.lower() for m in courier.elegibilidad.motivos)
 
 
+class TestImpuestosInternos:
+    """Los impuestos internos se suman en los tres regímenes"""
+
+    @pytest.mark.parametrize(
+        ("regimen_id", "precio", "envio", "esperado"),
+        [
+            # 10% sobre CIF: 300 + 50 = 350
+            ("pequenos_envios", "300", "50", "35.00"),
+            # 10% sobre CIF + derecho + tasa: 1200 + 240 + 36 = 1476
+            ("courier_comercial", "1000", "200", "147.60"),
+            # 10% sobre CIF + derecho + tasa: 1200 + 420 + 36 = 1656
+            ("regimen_general", "1000", "200", "165.60"),
+        ],
+    )
+    def test_impuestos_internos_10_por_ciento(self, regimen_id, precio, envio, esperado):
+        datos = crear_datos_base(
+            precio_producto_usd=Decimal(precio),
+            costo_envio_usd=Decimal(envio),
+            impuestos_internos_pct=Decimal("10"),
+        )
+        resultado = calcular_todos_regimenes(datos)
+
+        regimen = next(r for r in resultado.regímenes if r.regimen_id == regimen_id)
+        tributos = {t.nombre: t for t in regimen.escenario_conservador.tributos}
+        assert tributos["Impuestos internos"].monto_usd == Decimal(esperado)
+
+
+class TestTopeCourierComercial:
+    """El tope de courier comercial es FOB USD 3.000, inclusive"""
+
+    @pytest.mark.parametrize(("precio", "supera_tope"), [("3000", False), ("3001", True)])
+    def test_tope_fob(self, precio, supera_tope):
+        datos = crear_datos_base(precio_producto_usd=Decimal(precio))
+        resultado = calcular_todos_regimenes(datos)
+
+        courier = next(r for r in resultado.regímenes if r.regimen_id == "courier_comercial")
+        assert (courier.elegibilidad.elegible is False) == supera_tope
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
