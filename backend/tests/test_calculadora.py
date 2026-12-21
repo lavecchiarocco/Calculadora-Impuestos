@@ -104,19 +104,54 @@ class TestPequeñosEnvios:
         assert "Derecho de importación" not in " ".join(nombres)
         assert "Tasa de estadística" not in " ".join(nombres)
 
-    def test_pequenos_envios_fob_600_no_elegible(self):
-        """FOB USD 600 (> 400) → no elegible en pequeños envíos"""
+    @pytest.mark.parametrize(
+        ("ncm", "derecho", "tasa", "total"),
+        [
+            # Excedente 200. Derecho 35% = 70, tasa 3% = 6, IVA 21% de 776 = 162.96
+            (None, "70.00", "6.00", "238.96"),
+            # Notebook: derecho 0%, tasa 3% = 6, IVA 10.5% de 706 = 74.13
+            ("8471.30.00", "0.00", "6.00", "80.13"),
+        ],
+    )
+    def test_sobre_400_paga_derecho_y_tasa_solo_por_el_excedente(self, ncm, derecho, tasa, total):
+        """Decreto 1065/2024: los primeros USD 400 FOB no pagan derecho ni tasa"""
         datos = crear_datos_base(
-            precio_producto_usd=Decimal("600"),
-            costo_envio_usd=Decimal("100"),
-            seguro_usd=Decimal("0"),
-            envios_usados_este_anio=0,
+            precio_producto_usd=Decimal("600"), costo_envio_usd=Decimal("100"), ncm=ncm
         )
         resultado = calcular_todos_regimenes(datos)
 
         pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
-        assert pequenos.elegibilidad.elegible is False
-        assert any("400" in m for m in pequenos.elegibilidad.motivos)
+        assert pequenos.elegibilidad.elegible is not False
+        conservador = pequenos.escenario_conservador
+        tributo_derecho = next(t for t in conservador.tributos if "Derecho" in t.nombre)
+        tributo_tasa = next(t for t in conservador.tributos if "estadística" in t.nombre)
+        assert tributo_derecho.base_usd == Decimal("200")
+        assert tributo_derecho.monto_usd == Decimal(derecho)
+        assert tributo_tasa.monto_usd == Decimal(tasa)
+        assert conservador.total_impuestos_usd == Decimal(total)
+
+    def test_400_justos_paga_solo_iva(self):
+        datos = crear_datos_base(precio_producto_usd=Decimal("400"), costo_envio_usd=Decimal("0"))
+        resultado = calcular_todos_regimenes(datos)
+
+        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
+        assert pequenos.escenario_conservador.total_impuestos_usd == Decimal("84.00")
+
+    @pytest.mark.parametrize(("precio", "supera_tope"), [("3000", False), ("3001", True)])
+    def test_tope_fob_3000(self, precio, supera_tope):
+        datos = crear_datos_base(precio_producto_usd=Decimal(precio))
+        resultado = calcular_todos_regimenes(datos)
+
+        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
+        assert (pequenos.elegibilidad.elegible is False) == supera_tope
+
+    @pytest.mark.parametrize(("iguales", "bloqueado"), [(3, False), (4, True)])
+    def test_hasta_3_unidades_iguales(self, iguales, bloqueado):
+        datos = crear_datos_base(cantidad_productos=4, max_unidades_misma_especie=iguales)
+        resultado = calcular_todos_regimenes(datos)
+
+        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
+        assert (pequenos.elegibilidad.elegible is False) == bloqueado
 
     def test_pequenos_envios_5_envios_no_elegible(self):
         """Con 5 envíos ya usados → no elegible en pequeños envíos"""
@@ -334,18 +369,6 @@ class TestAdvertenciasElegibilidad:
         courier = next(r for r in resultado.regímenes if r.regimen_id == "courier_comercial")
         assert courier.elegibilidad.elegible is False
         assert any("50 kg" in m for m in courier.elegibilidad.motivos)
-
-    def test_mas_de_400_usd_pequenos_envios(self):
-        """Más de USD 400 FOB → no elegible en pequeños envíos"""
-        datos = crear_datos_base(
-            precio_producto_usd=Decimal("410"),
-            costo_envio_usd=Decimal("50"),
-        )
-        resultado = calcular_todos_regimenes(datos)
-
-        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
-        assert pequenos.elegibilidad.elegible is False
-        assert any("400" in m for m in pequenos.elegibilidad.motivos)
 
     def test_mas_de_3_unidades_misma_especie(self):
         """Más de 3 productos de la misma especie → no elegible en pequeños envíos"""

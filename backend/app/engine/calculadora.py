@@ -217,9 +217,8 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
     advertencias = list(reg_config.advertencias)
 
     # Validaciones de elegibilidad
-    # FOB > 400 USD → no elegible para régimen simplificado
-    if fob_usd > a_decimal(topes.franquicia_usd):
-        motivos_no_elegible.append(f"FOB (${fob_usd} USD) supera el límite de ${topes.franquicia_usd} USD para pequeños envíos")
+    if fob_usd > a_decimal(topes.limite_fob_usd):
+        motivos_no_elegible.append(f"FOB (${fob_usd} USD) supera el límite de ${topes.limite_fob_usd} USD para pequeños envíos")
 
     # Envíos usados ≥ 5 → no elegible para régimen simplificado
     if datos.envios_usados_este_anio >= topes.max_envios_por_anio:
@@ -244,7 +243,7 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
     if datos.es_uso_personal is False:
         motivos_no_elegible.append("Este régimen es solo para uso personal, no para reventa o negocio")
 
-    # Solo calcular tributos si el régimen es elegible (FOB ≤ 400 y envíos < 5)
+    # Solo calcular tributos si el régimen es elegible
     tributos = []
     elegible = len(motivos_no_elegible) == 0
 
@@ -260,8 +259,31 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
             descripcion=f"Franquicia actual de USD {franquicia_usd} aplicada sobre FOB.",
         ))
 
-        # Solo IVA sobre valor total (CIF si incluir_flete_seguro_base_iva, sino FOB)
+        # IVA sobre valor total (CIF si incluir_flete_seguro_base_iva, sino FOB)
         base_iva = cif_usd if reg_config.incluir_flete_seguro_base_iva else fob_usd
+
+        # Decreto 1065/2024: derecho y tasa solo sobre el FOB que supera la franquicia.
+        # shortcut: no prorratea flete ni seguro en el excedente, ajustar si una liquidación real los incluye
+        excedente_usd = fob_usd - franquicia_usd
+        if excedente_usd > 0:
+            al_derecho, min_d, max_d, _, etiqueta_d = get_derecho_importacion(
+                datos.ncm, datos.derecho_importacion_pct, usar_maximo
+            )
+            al_tasa = get_aliquota("tasa_estadistica")[0]
+            derecho = crear_tributo(
+                etiqueta_d, excedente_usd, al_derecho, tipo_cambio,
+                es_estimado_maximo=usar_maximo and al_derecho == max_d,
+                rango_min_pct=min_d, rango_max_pct=max_d, a_confirmar=True,
+                descripcion=f"Solo sobre lo que supera la franquicia de USD {franquicia_usd}.",
+            )
+            tasa = crear_tributo(
+                f"Tasa de estadística ({al_tasa:.0%})", excedente_usd, al_tasa, tipo_cambio,
+                a_confirmar=True,
+                descripcion=f"Solo sobre lo que supera la franquicia de USD {franquicia_usd}.",
+            )
+            tributos += [derecho, tasa]
+            base_iva += derecho.monto_usd + tasa.monto_usd
+
         alicuota_iva, min_iva, max_iva, a_conf_iva, etiqueta_iva = get_iva(datos.ncm, usar_maximo)
         es_max = usar_maximo and alicuota_iva == max_iva
         tributos.append(crear_tributo(
