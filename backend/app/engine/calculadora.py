@@ -303,7 +303,7 @@ def calcular_pequenos_envios(datos: DatosEntrada, usar_maximo: bool = True) -> R
         "Tasa de Presentación a Aduana",
         a_decimal(reg_config.tasa_presentacion_aduana_usd),
         tipo_cambio,
-        "Importe no configurado; no se incluye en el costo estimado.",
+        "Cargo estimado por el trámite del courier; puede variar según el operador.",
     ))
 
     # Calcular totales

@@ -67,7 +67,7 @@ regimenes:
     iva_sobre_valor_total: true
     incluir_flete_seguro_base_iva: true
     franquicia_activa_si_envios_menor_5: true
-    tasa_presentacion_aduana_usd: 0.0
+    tasa_presentacion_aduana_usd: 25.0
     a_confirmar: true
     advertencias:
     - NO es válido si el producto es para reventa

@@ -97,7 +97,7 @@ class TestPequeñosEnvios:
         assert conservador.total_impuestos_usd == Decimal("73.50")
         assert tributos["Franquicia uso personal"].tipo == "informativo"
         assert tributos["Franquicia uso personal"].base_usd == Decimal("300")
-        assert tributos["Tasa de Presentación a Aduana"].monto_usd == Decimal("0.00")
+        assert tributos["Tasa de Presentación a Aduana"].monto_usd == Decimal("25.00")
 
         # No debe haber derecho ni tasa
         nombres = [t.nombre for t in conservador.tributos]
@@ -496,6 +496,25 @@ class TestPequenosEnviosSegunUso:
         assert (pequenos.elegibilidad.elegible is False) == bloqueado
         assert any("uso personal" in m for m in pequenos.elegibilidad.motivos) == bloqueado
         assert resultado.regimen_mas_barato_elegible == mas_barato
+
+
+class TestPedidoReal:
+    """Compara la estimación con lo que se pagó de verdad"""
+
+    def test_courier_personal_noviembre_2026(self):
+        """FOB 335 + envío 210: se pagaron ARS 220.000. Dólar aproximado: no se conoce el día del pago."""
+        datos = crear_datos_base(
+            precio_producto_usd=Decimal("335"),
+            costo_envio_usd=Decimal("210"),
+            tipo_cambio_ars_usd=Decimal("1550"),
+            es_uso_personal=True,
+        )
+        resultado = calcular_todos_regimenes(datos)
+
+        pequenos = next(r for r in resultado.regímenes if r.regimen_id == "pequenos_envios")
+        escenario = pequenos.escenario_conservador
+        estimado = escenario.total_impuestos_ars + escenario.total_cargos_ars
+        assert abs(estimado - Decimal("220000")) / Decimal("220000") < Decimal("0.05")
 
 
 class TestTopeCourierComercial:
